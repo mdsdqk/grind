@@ -1,5 +1,6 @@
 import * as z from "zod";
 import { Query, query } from "@anthropic-ai/claude-agent-sdk"
+import { AgentConfig } from "../config/agentConfig.js";
 
 export const AGENT_OUTPUT_SCHEMA = z.object({
     success: z.boolean(),
@@ -12,15 +13,15 @@ export const AGENT_OUTPUT_SCHEMA = z.object({
 
 export type AgentOutput = z.infer<typeof AGENT_OUTPUT_SCHEMA>;
 
-export function runAgent(agentName: string, prompt: string, tools: any[], model: string, systemPrompt: string, timeoutSeconds: number): Query {
+export function runAgent(config: AgentConfig, prompt: string): Query {
     return query({
         prompt: prompt,
         options: {
-            agent: agentName,
-            allowedTools: tools,
-            model: model,
-            systemPrompt: systemPrompt,
-            loadTimeoutMs: timeoutSeconds * 1000,
+            agent: config.name,
+            allowedTools: config.tools,
+            model: config.model,
+            systemPrompt: config.systemPrompt,
+            loadTimeoutMs: config.timeoutSeconds * 1000,
             outputFormat: {
                 type: "json_schema",
                 schema: z.toJSONSchema(AGENT_OUTPUT_SCHEMA, { target: "draft-07" })
