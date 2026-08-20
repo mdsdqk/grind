@@ -13,23 +13,6 @@ export const AGENT_OUTPUT_SCHEMA = z.object({
 
 export type AgentOutput = z.infer<typeof AGENT_OUTPUT_SCHEMA>;
 
-export function runAgent(config: AgentConfig, prompt: string): Query {
-    return query({
-        prompt: prompt,
-        options: {
-            agent: config.name,
-            allowedTools: config.tools,
-            model: config.model,
-            systemPrompt: config.systemPrompt,
-            loadTimeoutMs: config.timeoutSeconds * 1000,
-            outputFormat: {
-                type: "json_schema",
-                schema: z.toJSONSchema(AGENT_OUTPUT_SCHEMA, { target: "draft-07" })
-            }
-        }
-    });
-}
-
 export async function getRawAgentOutput(queryOutput: Query): Promise<unknown> {
     for await (const message of queryOutput) {
         if (message.type !== "result") {
@@ -71,4 +54,24 @@ export function parseAgentOutput(rawOutput: unknown): AgentOutput {
     }
 
     return AGENT_OUTPUT_SCHEMA.parse(parsed);
+}
+
+export async function runAgent(config: AgentConfig, prompt: string): Promise<AgentOutput> {
+    const queryOutput = query({
+        prompt: prompt,
+        options: {
+            agent: config.name,
+            allowedTools: config.tools,
+            model: config.model,
+            systemPrompt: config.systemPrompt,
+            loadTimeoutMs: config.timeoutSeconds * 1000,
+            outputFormat: {
+                type: "json_schema",
+                schema: z.toJSONSchema(AGENT_OUTPUT_SCHEMA, { target: "draft-07" })
+            }
+        }
+    });
+    const rawOutput = await getRawAgentOutput(queryOutput);
+
+    return parseAgentOutput(rawOutput);
 }
