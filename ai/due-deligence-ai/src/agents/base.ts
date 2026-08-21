@@ -5,13 +5,13 @@ import { AgentConfig } from "../config/agentConfig.js";
 export const AGENT_OUTPUT_SCHEMA = z.object({
     success: z.boolean(),
     output: z.any().optional(),
-    raw_output: z.string().optional(),
+    rawOutput: z.string().optional(),
     error: z.string().optional(),
-    agent_name: z.string(),
-    execution_time_ms: z.number().int().nonnegative()
+    agentName: z.string(),
+    executionTimeMs: z.number().int().nonnegative()
 });
 
-export type AgentOutput = z.infer<typeof AGENT_OUTPUT_SCHEMA>;
+export type AgentOutputType = z.infer<typeof AGENT_OUTPUT_SCHEMA>;
 
 export async function getRawAgentOutput(queryOutput: Query): Promise<unknown> {
     for await (const message of queryOutput) {
@@ -29,7 +29,7 @@ export async function getRawAgentOutput(queryOutput: Query): Promise<unknown> {
     throw new Error("Agent produced no result");
 }
 
-export function parseAgentOutput(rawOutput: unknown): AgentOutput {
+export function parseAgentOutput(rawOutput: unknown): AgentOutputType {
     if (rawOutput === null || rawOutput === undefined || rawOutput === "") {
         throw new Error("Agent output is empty");
     }
@@ -56,7 +56,7 @@ export function parseAgentOutput(rawOutput: unknown): AgentOutput {
     return AGENT_OUTPUT_SCHEMA.parse(parsed);
 }
 
-export async function runAgent(config: AgentConfig, prompt: string): Promise<AgentOutput> {
+export async function runAgent(config: AgentConfig, prompt: string): Promise<AgentOutputType> {
     const queryOutput = query({
         prompt: prompt,
         options: {
