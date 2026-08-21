@@ -33,7 +33,7 @@ export const initToResearchRouter: ConditionalEdgeRouter<typeof DueDiligenceStat
 }
 
 export const researchToValidateRouter: ConditionalEdgeRouter<typeof DueDiligenceState, Record<string, any>, typeof NODE_NAMES.VALIDATE_RESEARCH_NODE | typeof NODE_NAMES.RESEARCH_NODE> = (state: DueDiligenceStateType): typeof NODE_NAMES.VALIDATE_RESEARCH_NODE | typeof NODE_NAMES.RESEARCH_NODE => {
-    if (checkResearchCompletion(state)) {
+    if (checkResearchCompletion(state) || (state.retryCount ?? 0) >= 2) {
         return NODE_NAMES.VALIDATE_RESEARCH_NODE;
     }
     return NODE_NAMES.RESEARCH_NODE;
