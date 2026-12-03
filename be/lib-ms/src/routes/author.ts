@@ -1,12 +1,15 @@
 import { sValidator } from "@hono/standard-validator";
 import { Hono } from "hono";
 import z from "zod";
+import { db } from "../db/db.ts";
+import { AuthorTable } from "../db/schema.ts";
+import { eq } from "drizzle-orm";
 
 const app = new Hono();
 
 const createAuthorSchema = z.object({
     name: z.string().min(1),
-    birthday: z.coerce.date().optional()
+    birthday: z.coerce.date().optional(),
 });
 
 const updateAuthorSchema = z.object({
@@ -14,33 +17,17 @@ const updateAuthorSchema = z.object({
     birthday: z.coerce.date().nullable().optional()
 });
 
-type Author = {
-    id: string,
-    name: string,
-    birthday?: Date | null,
-    deleted?: boolean
-}
-
-const authors: Author[] = [
-    {
-        "id": "1",
-        "name": "Jack"
-    },
-    {
-        "id": "2",
-        "name": "Kyle"
-    }
-]
-
 //c (param) is context
-app.get("/", c => {
+app.get("/", async c => {
+    const authors = await db.query.AuthorTable.findMany();
+
     return c.json(authors);
 });
 
-app.get("/:id", c => {
-    const param = c.req.param("id");
+app.get("/:id", async c => {
+    const id = c.req.param("id");
 
-    const author = (authors.find(x => x.id === param));
+    const author = await db.query.AuthorTable.findFirst({where: { id }})
 
     if(!author) {
         return c.json({error: "Author not found"}, 404);
@@ -51,50 +38,36 @@ app.get("/:id", c => {
 
 
 
-app.post("/", sValidator("json", createAuthorSchema), c => {
+app.post("/", sValidator("json", createAuthorSchema), async c => {
     const data = c.req.valid("json");
 
-    const author = {
-        id: crypto.randomUUID(),
-        ...data
-    };
-
-    authors.push(author);
+    const [author] = await db.insert(AuthorTable).values(data).returning();
 
     return c.json(author, 200); 
 });
 
-app.put("/:id", sValidator("json", updateAuthorSchema), c => {
+app.put("/:id", sValidator("json", updateAuthorSchema), async c => {
     const data = c.req.valid("json");
     const id = c.req.param("id");
 
-    let author = authors.find(x => x.id === id);
+    const [author] = await db.update(AuthorTable).set(data).where(eq(AuthorTable.id, id)).returning()
 
     if(!author) {
         return c.json({"error": "Author not found"}, 404);
     }
 
-    if(data.name) {
-        author.name = data.name;
-    }
-
-    if(data.birthday) {
-        author.birthday = data.birthday;
-    }
-
     return c.json(author, 200);
 })
 
-app.delete("/:id", c => {
+app.delete("/:id", async c => {
     const id = c.req.param("id");
 
-    const idx = authors.findIndex(x => x.id === id);
+    const [author] = await db.delete(AuthorTable).where(eq(AuthorTable.id, id)).returning();
 
-    if(idx === -1) {
+    if(!author) {
         return c.json({"error": "Author not found"}, 404);
     }
 
-    authors.splice(idx, 1);
 
     return c.body(null, 204);
 })
